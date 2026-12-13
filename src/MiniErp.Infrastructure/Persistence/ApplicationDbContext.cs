@@ -65,6 +65,9 @@ public sealed partial class ApplicationDbContext
     public DbSet<CashboxRevaluation> CashboxRevaluations =>
         Set<CashboxRevaluation>();
 
+    public DbSet<CashboxLifecycleAudit> CashboxLifecycleAudits =>
+        Set<CashboxLifecycleAudit>();
+
     public DbSet<MonetaryAccountRevaluation> MonetaryAccountRevaluations =>
         Set<MonetaryAccountRevaluation>();
 

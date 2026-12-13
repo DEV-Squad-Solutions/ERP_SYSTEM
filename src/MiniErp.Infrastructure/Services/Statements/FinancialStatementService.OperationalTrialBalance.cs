@@ -7,6 +7,8 @@ namespace MiniErp.Infrastructure.Services.Statements;
 
 public sealed partial class FinancialStatementService
 {
+    private const string ArchivedCashboxSuffix = " (مؤرشف)";
+
     public async Task<Result<OperationalTrialBalanceResponse>>
         GetOperationalTrialBalanceAsync(
             OperationalTrialBalanceFilterRequest filters,
@@ -142,14 +144,20 @@ public sealed partial class FinancialStatementService
     {
         var parties = partyType switch
         {
+            // An archived cashbox leaves every list and picker, but its ledger
+            // history stays in the books, so this report must still carry its
+            // balance or the trial balance stops balancing.
             JournalPartyType.Cashbox => await dbContext.Cashboxes
+                .IgnoreQueryFilters()
                 .AsNoTracking()
                 .Where(party => party.CompanyId == companyId)
                 .Select(party => new PartyAccountProjection
                 {
                     Id = party.Id,
                     Code = party.Code,
-                    Name = party.Name
+                    Name = party.IsDeleted
+                        ? party.Name + ArchivedCashboxSuffix
+                        : party.Name
                 })
                 .ToListAsync(cancellationToken),
             JournalPartyType.Customer or JournalPartyType.Supplier =>

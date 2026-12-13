@@ -115,14 +115,16 @@ internal sealed class CashManagementTestDatabase : IAsyncDisposable
     public CashboxService CreateCashboxService(
         int companyId,
         ApplicationDbContext? context = null,
-        ICashboxAccessService? cashboxAccessService = null) =>
+        ICashboxAccessService? cashboxAccessService = null,
+        ICurrentUserService? currentUserService = null) =>
         new(
             context ?? Context,
             new PaginationService(),
             new TestCurrentCompanyContext(companyId),
             new MiniErp.Tests.TestExchangeRateResolver(),
             TimeProvider.System,
-            cashboxAccessService: cashboxAccessService);
+            cashboxAccessService: cashboxAccessService,
+            currentUserService: currentUserService);
 
     public CashMovementTypeService CreateMovementTypeService(
         int companyId,
@@ -828,10 +830,54 @@ internal sealed class CashManagementTestDatabase : IAsyncDisposable
                 IsDeleted INTEGER NOT NULL
             );
 
+            CREATE TABLE CashboxLifecycleAudits (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                CompanyId INTEGER NOT NULL,
+                CashboxId INTEGER NOT NULL,
+                CashboxCode TEXT NOT NULL,
+                CashboxName TEXT NOT NULL,
+                Currency INTEGER NOT NULL,
+                Action INTEGER NOT NULL,
+                PerformedById TEXT NOT NULL,
+                PerformedOn TEXT NOT NULL,
+                OpeningBalance NUMERIC NOT NULL,
+                CurrentBalance NUMERIC NOT NULL,
+                VoucherCount INTEGER NOT NULL,
+                JournalEntryLineCount INTEGER NOT NULL,
+                TransferCount INTEGER NOT NULL,
+                RevaluationCount INTEGER NOT NULL,
+                UserPermissionCount INTEGER NOT NULL,
+                AccountMappingCount INTEGER NOT NULL,
+                StatementRowCount INTEGER NOT NULL,
+                StatementTotalReceipts NUMERIC NOT NULL,
+                StatementTotalPayments NUMERIC NOT NULL,
+                StatementClosingBalance NUMERIC NOT NULL,
+                StatementCsv TEXT NULL,
+                CreatedById TEXT NOT NULL,
+                CreatedOn TEXT NOT NULL,
+                CreatedByPc TEXT NOT NULL,
+                UpdatedById TEXT NULL,
+                UpdatedOn TEXT NULL,
+                UpdatedByPc TEXT NULL,
+                DeletedById TEXT NULL,
+                DeletedOn TEXT NULL,
+                DeletedByPc TEXT NULL,
+                IsDeleted INTEGER NOT NULL
+            );
+
             CREATE UNIQUE INDEX UX_Cashboxes_Company_Code
             ON Cashboxes (CompanyId, Code) WHERE IsDeleted = 0;
             CREATE UNIQUE INDEX UX_Cashboxes_Company_Name
             ON Cashboxes (CompanyId, Name) WHERE IsDeleted = 0;
+
+            CREATE TABLE UserCashboxPermissions (
+                UserId TEXT NOT NULL,
+                CompanyId INTEGER NOT NULL,
+                CashboxId INTEGER NOT NULL,
+                CanView INTEGER NOT NULL,
+                CanExecute INTEGER NOT NULL,
+                PRIMARY KEY (UserId, CompanyId, CashboxId)
+            );
 
             CREATE TABLE CashMovementTypes (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,

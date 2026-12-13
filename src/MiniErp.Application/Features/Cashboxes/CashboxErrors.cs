@@ -53,6 +53,20 @@ public static class CashboxErrors
             "Cashboxes.HasMovements",
             "لا يمكن حذف الخزينة لوجود تحويلات أو قيود مالية قائمة مرتبطة بها.");
 
+    public static Error HasLinkedRecords(
+        IReadOnlyList<CashboxDeletionBlocker> blockers) =>
+        Error.Conflict(
+            "Cashboxes.HasLinkedRecords",
+            $"لا يمكن حذف الخزينة حذفاً نهائياً لوجود {DescribeBlockers(blockers)}. " +
+            "أرشِف الخزينة بدلاً من حذفها: تختفي من كل الشاشات والقوائم والتقارير ويبقى أثرها في الدفاتر.",
+            "id");
+
+    private static string DescribeBlockers(
+        IReadOnlyList<CashboxDeletionBlocker> blockers) =>
+        string.Join(
+            "، ",
+            blockers.Select(blocker => $"{blocker.Count} {blocker.Label}"));
+
     public static Error OpeningOrCurrencyChangeNotAllowed() =>
         Error.Conflict(
             "Cashboxes.OpeningOrCurrencyChangeNotAllowed",

@@ -59,6 +59,41 @@ public sealed class CashboxesSwaggerDocumentation : IOperationFilter
                     "A positive route id.",
                     "Deleted voucher history does not prevent deletion. Any non-deleted voucher in any fiscal year, active transfer, or live cashbox journal entry prevents deletion. The cashbox's own opening journal is removed atomically through the existing posting workflow; closed-year accounting restrictions still apply.",
                     "Remaining vouchers return Cashboxes.HasVouchers (409); other live movements return Cashboxes.HasMovements (409).")),
+            nameof(CashboxesController.GetDeletionPreview) => (
+                "Preview deleting or archiving a cashbox",
+                SwaggerOperationDescription.Create(
+                    "Admin only. Reports what a permanent delete would remove, which linked records block it, and how many statement rows an archive would capture.",
+                    "A positive route id.",
+                    "Read-only: nothing is changed. Vouchers, transfers, revaluations and live journal entries block a permanent delete; the cashbox's own opening journal, its account mappings and its user permissions are removed with it.",
+                    "Missing, deleted, and other-company records return 404. canDeletePermanently is false whenever blockers is not empty, and recommendedAction then points at the archive.")),
+            nameof(CashboxesController.DeletePermanently) => (
+                "Permanently delete an unused cashbox",
+                SwaggerOperationDescription.Create(
+                    "Admin only. Removes the cashbox row for good, together with its own opening-balance journal, its account mappings and its user permissions.",
+                    "A positive route id.",
+                    "Refused while any voucher (deleted or not), transfer, revaluation or live cashbox journal entry still references the cashbox, because removing it would break the ledger. The refusal names each blocking record with its count and points at the archive action. Works on an archived cashbox too.",
+                    "Linked records return Cashboxes.HasLinkedRecords (409) and nothing is changed. A missing record returns 404.")),
+            nameof(CashboxesController.Archive) => (
+                "Archive a cashbox",
+                SwaggerOperationDescription.Create(
+                    "Admin only. Captures the cashbox statement, then hides the cashbox from every list, picker and report while its ledger history stays in the books.",
+                    "A positive route id.",
+                    "The response carries the statement as CSV with its row count, receipt and payment totals, and closing ledger balance, and the same figures are stored on the audit row. Archiving is allowed with movements, which is exactly when a permanent delete is refused.",
+                    "A missing or already archived cashbox returns 404.")),
+            nameof(CashboxesController.GetArchived) => (
+                "List archived cashboxes",
+                SwaggerOperationDescription.Create(
+                    "Admin only. Returns every archived cashbox with its name, when it was archived, who archived it, its balance at that moment, its current ledger balance, its movement counts and whether a permanent delete is allowed now.",
+                    "An authenticated admin token with one company_id.",
+                    "No request body. The list is ordered newest archive first.",
+                    "Only archived cashboxes appear here; active cashboxes never do.")),
+            nameof(CashboxesController.Restore) => (
+                "Restore an archived cashbox",
+                SwaggerOperationDescription.Create(
+                    "Admin only. Returns an archived cashbox to the active screens and pickers with its ledger balance intact.",
+                    "A positive route id.",
+                    "Restoring clears the archive marks and reactivates the cashbox. A live cashbox that took the same name while this one was archived blocks the restore.",
+                    "A missing or not-archived cashbox returns 404. A duplicate name returns Cashboxes.NameExists (409).")),
             _ => default
         };
 

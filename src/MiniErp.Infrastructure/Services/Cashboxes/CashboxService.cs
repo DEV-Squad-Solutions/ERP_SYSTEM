@@ -17,7 +17,7 @@ using MiniErp.Infrastructure.Services.ExchangeRates;
 
 namespace MiniErp.Infrastructure.Services.Cashboxes;
 
-public sealed class CashboxService(
+public sealed partial class CashboxService(
     ApplicationDbContext dbContext,
     IPaginationService paginationService,
     ICurrentCompanyContext currentCompanyContext,
@@ -26,7 +26,8 @@ public sealed class CashboxService(
     IOpeningBalancePostingService? openingBalancePostingService = null,
     IExchangeRatePostingSynchronizer? exchangeRatePostingSynchronizer = null,
     IDefaultAccountingSetupService? defaultAccountingSetupService = null,
-    ICashboxAccessService? cashboxAccessService = null)
+    ICashboxAccessService? cashboxAccessService = null,
+    ICurrentUserService? currentUserService = null)
     : ICashboxService, IScopedService
 {
     private readonly int companyId = currentCompanyContext.CompanyId;
@@ -538,7 +539,8 @@ public sealed class CashboxService(
     private async Task<IReadOnlyDictionary<int, decimal>>
         LoadCurrentFiscalYearBalancesAsync(
             IEnumerable<int> cashboxIds,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            bool includeArchived = false)
     {
         var ids = cashboxIds.Distinct().ToArray();
         if (ids.Length == 0)
@@ -565,8 +567,15 @@ public sealed class CashboxService(
             return new Dictionary<int, decimal>();
         }
 
-        return await dbContext.Cashboxes
-            .AsNoTracking()
+        var cashboxQuery = dbContext.Cashboxes.AsNoTracking();
+        if (includeArchived)
+        {
+            // The archive screen reads balances of cashboxes the soft-delete
+            // filter hides; the ledger rows behind them are untouched.
+            cashboxQuery = cashboxQuery.IgnoreQueryFilters();
+        }
+
+        return await cashboxQuery
             .Where(cashbox =>
                 cashbox.CompanyId == companyId &&
                 ids.Contains(cashbox.Id))
